@@ -25,10 +25,10 @@ function Login({ onLogin, onRegister }) {
     setError('')
     setLoading(true)
     
-    if (isRegister) {
-      // 注册逻辑
-      const result = onRegister(formData)
-      setTimeout(() => {
+    try {
+      if (isRegister) {
+        // 注册逻辑
+        const result = await onRegister(formData)
         setLoading(false)
         if (!result.success) {
           setError(result.error)
@@ -37,16 +37,18 @@ function Login({ onLogin, onRegister }) {
           setError('')
           alert('注册成功！请登录')
         }
-      }, 500)
-    } else {
-      // 登录逻辑
-      const result = onLogin(formData.userId.trim(), formData.password)
-      setTimeout(() => {
+      } else {
+        // 登录逻辑
+        const result = await onLogin(formData.userId.trim(), formData.password)
         setLoading(false)
         if (!result.success) {
           setError(result.error)
         }
-      }, 500)
+      }
+    } catch (err) {
+      setLoading(false)
+      setError('操作失败，请检查网络后重试')
+      console.error('Login/Register error:', err)
     }
   }
 
