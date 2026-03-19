@@ -48,6 +48,8 @@ export const db = {
     
     if (error) {
       console.error('Supabase 插入错误:', error)
+      // 手机上显示详细错误
+      alert('数据库错误: ' + error.message)
       throw new Error(error.message || '数据库插入失败')
     }
     return data[0]

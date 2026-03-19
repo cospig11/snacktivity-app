@@ -98,7 +98,10 @@ function App() {
       return { success: true }
     } catch (err) {
       console.error('注册错误详情:', err)
-      return { success: false, error: '注册失败: ' + (err.message || '请检查网络连接') }
+      const errorMsg = err.message || '请检查网络连接'
+      // 手机上用 alert 显示错误
+      alert('注册失败: ' + errorMsg)
+      return { success: false, error: '注册失败: ' + errorMsg }
     }
   }
 
