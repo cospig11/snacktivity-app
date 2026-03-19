@@ -25,21 +25,42 @@ function Login({ onLogin, onRegister }) {
     setError('')
     setLoading(true)
     
+    console.log('表单提交:', isRegister ? '注册' : '登录', formData)
+    
     try {
       if (isRegister) {
+        // 表单验证
+        if (!formData.name || !formData.studentId || !formData.college || !formData.major) {
+          setError('请填写所有必填信息')
+          setLoading(false)
+          return
+        }
+        
         // 注册逻辑
+        console.log('开始注册...')
         const result = await onRegister(formData)
+        console.log('注册结果:', result)
         setLoading(false)
         if (!result.success) {
           setError(result.error)
         } else {
           setIsRegister(false)
           setError('')
+          setFormData({
+            userId: '',
+            password: '',
+            name: '',
+            studentId: '',
+            college: '',
+            major: ''
+          })
           alert('注册成功！请登录')
         }
       } else {
         // 登录逻辑
+        console.log('开始登录...')
         const result = await onLogin(formData.userId.trim(), formData.password)
+        console.log('登录结果:', result)
         setLoading(false)
         if (!result.success) {
           setError(result.error)
@@ -47,7 +68,7 @@ function Login({ onLogin, onRegister }) {
       }
     } catch (err) {
       setLoading(false)
-      setError('操作失败，请检查网络后重试')
+      setError('操作失败: ' + (err.message || '未知错误'))
       console.error('Login/Register error:', err)
     }
   }

@@ -66,8 +66,12 @@ function App() {
 
   const handleRegister = async (formData) => {
     try {
+      console.log('handleRegister 被调用:', formData)
+      
       // 检查用户是否已存在
       const exists = await db.userExists(formData.userId)
+      console.log('用户是否存在:', exists)
+      
       if (exists) {
         return { success: false, error: '该用户ID已存在' }
       }
@@ -75,21 +79,26 @@ function App() {
       // 随机分配实验组
       const groups = ['fragmented', 'continuous']
       const assignedGroup = groups[Math.floor(Math.random() * groups.length)]
+      console.log('分配组:', assignedGroup)
 
       // 创建新用户
-      await db.createUser(formData.userId, {
+      const userData = {
         password: formData.password,
         group: assignedGroup,
         name: formData.name,
         studentId: formData.studentId,
         college: formData.college,
         major: formData.major
-      })
+      }
+      console.log('准备创建用户:', formData.userId, userData)
+      
+      const result = await db.createUser(formData.userId, userData)
+      console.log('创建用户成功:', result)
 
       return { success: true }
     } catch (err) {
-      console.error('注册错误:', err)
-      return { success: false, error: '注册失败，请重试' }
+      console.error('注册错误详情:', err)
+      return { success: false, error: '注册失败: ' + (err.message || '请检查网络连接') }
     }
   }
 

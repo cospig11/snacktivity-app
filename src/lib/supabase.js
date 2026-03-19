@@ -27,35 +27,47 @@ export const initDatabase = async () => {
 export const db = {
   // 创建用户
   async createUser(userId, userData) {
+    console.log('db.createUser 被调用:', userId, userData)
+    
+    const insertData = {
+      user_id: userId,
+      password: userData.password,
+      name: userData.name,
+      student_id: userData.studentId,
+      college: userData.college,
+      major: userData.major,
+      group: userData.group,
+      register_date: new Date().toISOString()
+    }
+    console.log('插入数据:', insertData)
+    
     const { data, error } = await supabase
       .from('users')
-      .insert([
-        {
-          user_id: userId,
-          password: userData.password,
-          name: userData.name,
-          student_id: userData.studentId,
-          college: userData.college,
-          major: userData.major,
-          group: userData.group,
-          register_date: new Date().toISOString()
-        }
-      ])
+      .insert([insertData])
       .select()
     
-    if (error) throw error
+    if (error) {
+      console.error('Supabase 插入错误:', error)
+      throw new Error(error.message || '数据库插入失败')
+    }
     return data[0]
   },
 
   // 获取用户
   async getUser(userId) {
+    console.log('db.getUser 被调用:', userId)
+    
     const { data, error } = await supabase
       .from('users')
       .select('*')
       .eq('user_id', userId)
       .single()
     
-    if (error) return null
+    if (error) {
+      console.log('获取用户错误:', error.message)
+      return null
+    }
+    console.log('获取用户结果:', data)
     return data
   },
 
@@ -66,13 +78,18 @@ export const db = {
       .select('*')
       .order('register_date', { ascending: false })
     
-    if (error) throw error
+    if (error) {
+      console.error('获取所有用户错误:', error)
+      throw error
+    }
     return data || []
   },
 
   // 检查用户是否存在
   async userExists(userId) {
+    console.log('db.userExists 被调用:', userId)
     const user = await this.getUser(userId)
+    console.log('userExists 结果:', !!user)
     return !!user
   }
 }
