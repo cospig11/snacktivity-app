@@ -168,8 +168,6 @@ function Login({ onLogin, onRegister }) {
             {isRegister ? '已有账号？去登录' : '没有账号？去注册'}
           </button>
         </div>
-
-        <!-- 测试账号已隐藏 -->
       </div>
     </div>
   )
