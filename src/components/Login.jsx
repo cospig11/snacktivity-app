@@ -169,11 +169,7 @@ function Login({ onLogin, onRegister }) {
           </button>
         </div>
 
-        {!isRegister && (
-          <div style={styles.footer}>
-            <p>测试账号：user001 / 123456</p>
-          </div>
-        )}
+        <!-- 测试账号已隐藏 -->
       </div>
     </div>
   )
