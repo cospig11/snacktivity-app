@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useMotionDetector } from '../hooks/useMotion'
 
-function StairDetector({ onComplete, onCancel, group = 'ES' }) {
+function StairDetector({ onComplete, onCancel, group = 'fragmented' }) {
   const { isDetecting, progress, result, error, heartRate, setHeartRate, startDetection } = useMotionDetector()
   const [countdown, setCountdown] = useState(3)
   const [phase, setPhase] = useState('ready') // ready, countdown, detecting, result, heartrate
@@ -16,26 +16,18 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
       if (count <= 0) {
         clearInterval(timer)
         setPhase('detecting')
-        startDetection(20000) // 20秒冲刺检测
+        // 碎片化组30秒，持续组根据需求调整
+        const duration = group === 'fragmented' ? 30000 : 120000
+        startDetection(duration)
       }
     }, 1000)
-  }
-
-  const handleHeartRateSubmit = () => {
-    const hr = parseInt(inputHeartRate)
-    if (hr && hr >= 60 && hr <= 200) {
-      setHeartRate(hr)
-      setPhase('complete')
-    } else {
-      alert('请输入有效心率值（60-200）')
-    }
   }
 
   const handleConfirm = () => {
     if (result?.valid && heartRate) {
       onComplete({
         score: result.score,
-        duration: result.duration || 20,
+        duration: result.duration || 30,
         estimatedSteps: result.estimatedSteps,
         heartRate: heartRate,
         timestamp: new Date().toISOString(),
@@ -46,22 +38,37 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
   }
 
   // 训练说明根据组别不同
-  const trainingInfo = group === 'ES' ? {
-    title: 'ES组 - 分散训练',
-    desc: '20秒冲刺爬53-60级台阶',
-    detail: '这是今日第1/3次训练'
-  } : {
-    title: 'HIIT组 - 集中训练',
-    desc: '20秒冲刺爬53-60级台阶',
-    detail: '这是今日第1/3轮冲刺'
+  const getTrainingInfo = () => {
+    if (group === 'fragmented') {
+      return {
+        title: '碎片化运动组',
+        subtitle: '一天三次爬楼运动',
+        desc: '30秒冲刺爬6层楼（约126级台阶）',
+        detail: '每次间隔1-4小时',
+        targetSteps: '126级台阶（6层楼）',
+        duration: '30秒',
+        color: '#4CAF50'
+      }
+    }
+    return {
+      title: '持续运动组',
+      subtitle: '中强度持续运动',
+      desc: '30分钟持续运动',
+      detail: '保持中等强度运动',
+      targetSteps: '持续运动',
+      duration: '30分钟',
+      color: '#FF9800'
+    }
   }
+
+  const trainingInfo = getTrainingInfo()
 
   if (phase === 'ready') {
     return (
       <div style={styles.overlay}>
         <div style={styles.modal}>
-          <div style={styles.badge}>{group === 'ES' ? 'ES组' : 'HIIT组'}</div>
-          <h3 style={styles.title}>🪜 {trainingInfo.title}</h3>
+          <div style={{...styles.badge, background: trainingInfo.color}}>{trainingInfo.title}</div>
+          <h3 style={styles.title}>🪜 {trainingInfo.subtitle}</h3>
           <div style={styles.infoBox}>
             <div style={styles.infoItem}>
               <span style={styles.infoLabel}>训练内容：</span>
@@ -69,26 +76,32 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
             </div>
             <div style={styles.infoItem}>
               <span style={styles.infoLabel}>目标台阶：</span>
-              <span style={styles.highlight}>53-60级</span>
+              <span style={styles.highlight}>{trainingInfo.targetSteps}</span>
             </div>
             <div style={styles.infoItem}>
-              <span style={styles.infoLabel}>冲刺时长：</span>
-              <span style={styles.highlight}>20秒</span>
+              <span style={styles.infoLabel}>运动时长：</span>
+              <span style={styles.highlight}>{trainingInfo.duration}</span>
             </div>
+            {group === 'fragmented' && (
+              <div style={styles.infoItem}>
+                <span style={styles.infoLabel}>间隔要求：</span>
+                <span>{trainingInfo.detail}</span>
+              </div>
+            )}
           </div>
 
           <div style={styles.steps}>
             <div style={styles.step}>
-              <div style={styles.stepNum}>1</div>
-              <div>握紧手机，开始爬楼</div>
+              <div style={{...styles.stepNum, background: trainingInfo.color}}>1</div>
+              <div>握紧手机，站在楼梯起点</div>
             </div>
             <div style={styles.step}>
-              <div style={styles.stepNum}>2</div>
-              <div>全力冲刺20秒</div>
+              <div style={{...styles.stepNum, background: trainingInfo.color}}>2</div>
+              <div>点击开始后全力冲刺爬楼</div>
             </div>
             <div style={styles.step}>
-              <div style={styles.stepNum}>3</div>
-              <div>结束后记录心率</div>
+              <div style={{...styles.stepNum, background: trainingInfo.color}}>3</div>
+              <div>结束后立即测量记录心率</div>
             </div>
           </div>
 
@@ -100,7 +113,7 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
 
           <div style={styles.buttons}>
             <button style={styles.cancelBtn} onClick={onCancel}>取消</button>
-            <button style={styles.startBtn} onClick={handleStart}>开始检测</button>
+            <button style={{...styles.startBtn, background: trainingInfo.color}} onClick={handleStart}>开始检测</button>
           </div>
         </div>
       </div>
@@ -119,6 +132,8 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
   }
 
   if (phase === 'detecting') {
+    const duration = group === 'fragmented' ? 30 : 120
+    const targetSteps = group === 'fragmented' ? '126级台阶（6层楼）' : '持续运动'
     return (
       <div style={styles.overlay}>
         <div style={styles.detecting}>
@@ -126,15 +141,15 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
             <svg viewBox="0 0 100 100" style={styles.svg}>
               <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="8"/>
               <circle 
-                cx="50" cy="50" r="45" fill="none" stroke="#FFD700" strokeWidth="8"
+                cx="50" cy="50" r="45" fill="none" stroke={group === 'fragmented' ? '#4CAF50' : '#FF9800'} strokeWidth="8"
                 strokeDasharray={`${progress * 2.83} 283`}
                 transform="rotate(-90 50 50)"
               />
             </svg>
             <div style={styles.progressText}>{Math.round(progress)}%</div>
           </div>
-          <p style={styles.detectingText}>🔥 冲刺检测中...请全力爬楼！</p>
-          <p style={styles.targetText}>目标：53-60级台阶 | 20秒</p>
+          <p style={styles.detectingText}>🔥 运动检测中...请全力爬楼！</p>
+          <p style={styles.targetText}>目标：{targetSteps} | {duration}秒</p>
           <div style={styles.motionIndicator}>
             <div style={styles.pulseDot}></div>
             <span>检测中</span>
@@ -208,7 +223,7 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
                 <span style={styles.hrUnit}>bpm</span>
               </div>
               <button 
-                style={styles.startBtn} 
+                style={{...styles.startBtn, background: group === 'fragmented' ? '#4CAF50' : '#FF9800'}} 
                 onClick={() => {
                   if (inputHeartRate) {
                     setPhase('complete')
@@ -228,6 +243,7 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
   }
 
   if (phase === 'complete') {
+    const duration = group === 'fragmented' ? 30 : 120
     return (
       <div style={styles.overlay}>
         <div style={styles.modal}>
@@ -239,7 +255,7 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
               <div style={styles.summaryIcon}>🪜</div>
               <div>
                 <div style={styles.summaryLabel}>爬楼梯</div>
-                <div style={styles.summaryValue}>{result?.duration || 20}秒</div>
+                <div style={styles.summaryValue}>{duration}秒</div>
               </div>
             </div>
             
@@ -260,9 +276,30 @@ function StairDetector({ onComplete, onCancel, group = 'ES' }) {
             </div>
           </div>
 
+          {group === 'fragmented' && (
+            <div style={{...styles.infoBox, background: '#e8f5e9', marginBottom: '20px'}}>
+              <div style={{fontSize: '13px', color: '#2e7d32'}}>
+                💡 提示：下次训练请在1-4小时后进行
+              </div>
+            </div>
+          )}
+
           <div style={styles.buttons}>
             <button style={styles.cancelBtn} onClick={onCancel}>取消</button>
-            <button style={styles.startBtn} onClick={handleConfirm}>确认打卡</button>
+            <button 
+              style={{...styles.startBtn, background: group === 'fragmented' ? '#4CAF50' : '#FF9800'}} 
+              onClick={() => onComplete({
+                score: result?.score || 80,
+                duration: duration,
+                estimatedSteps: result?.estimatedSteps || 0,
+                heartRate: parseInt(inputHeartRate),
+                timestamp: new Date().toISOString(),
+                verified: true,
+                group: group
+              })}
+            >
+              确认打卡
+            </button>
           </div>
         </div>
       </div>

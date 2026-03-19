@@ -97,10 +97,11 @@ function Dashboard({ user, onLogout }) {
     if (user.group === 'fragmented') {
       return {
         name: '碎片化运动组',
-        subtitle: '每小时短时运动',
-        targetPerDay: 8,
-        targetDesc: '今日目标：8次 × 2分钟运动',
-        progress: `${todayCount}/8`,
+        subtitle: '一天三次爬楼运动',
+        targetPerDay: 3,
+        targetDesc: '今日目标：3次 × 30秒 × 6层楼（126阶）',
+        intervalDesc: '每次间隔1-4小时',
+        progress: `${todayCount}/3`,
         color: '#4CAF50'
       }
     }
@@ -190,7 +191,7 @@ function Dashboard({ user, onLogout }) {
             {todayCount >= plan.targetPerDay ? '今日已完成' : '开始运动打卡'}
           </div>
           <div style={styles.btnSub}>
-            {user.group === 'fragmented' ? '2分钟短时运动' : '30分钟持续运动'}
+            {user.group === 'fragmented' ? '30秒 × 6层楼爬升' : '30分钟持续运动'}
           </div>
         </button>
       </div>
