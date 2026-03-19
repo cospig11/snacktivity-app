@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { db } from '../lib/supabase'
 
 function AdminPanel({ user, onLogout }) {
   const [users, setUsers] = useState([])
@@ -19,37 +20,47 @@ function AdminPanel({ user, onLogout }) {
     loadAllData()
   }, [])
 
-  const loadAllData = () => {
-    // 从 localStorage 加载所有用户数据
-    const allUsers = JSON.parse(localStorage.getItem('dlut_users') || '{}')
-    const userList = Object.entries(allUsers)
-      .filter(([id]) => id !== 'admin')
-      .map(([id, data]) => {
-        const userRecords = JSON.parse(localStorage.getItem(`records_${id}`) || '[]')
-        const today = new Date().toDateString()
-        const todayCount = userRecords.filter(r => 
-          new Date(r.timestamp).toDateString() === today
-        ).length
-        
-        return {
-          id,
-          ...data,
-          totalRecords: userRecords.length,
-          todayRecords: todayCount,
-          lastActive: userRecords.length > 0 
-            ? new Date(userRecords[userRecords.length - 1].timestamp).toLocaleDateString('zh-CN')
-            : '从未'
-        }
+  const loadAllData = async () => {
+    try {
+      // 从 Supabase 加载所有用户
+      const allUsers = await db.getAllUsers()
+      const userList = allUsers
+        .filter(u => u.user_id !== 'admin')
+        .map(u => {
+          const userRecords = JSON.parse(localStorage.getItem(`records_${u.user_id}`) || '[]')
+          const today = new Date().toDateString()
+          const todayCount = userRecords.filter(r => 
+            new Date(r.timestamp).toDateString() === today
+          ).length
+          
+          return {
+            id: u.user_id,
+            name: u.name,
+            studentId: u.student_id,
+            college: u.college,
+            major: u.major,
+            group: u.group,
+            password: u.password,
+            registerDate: u.register_date,
+            totalRecords: userRecords.length,
+            todayRecords: todayCount,
+            lastActive: userRecords.length > 0 
+              ? new Date(userRecords[userRecords.length - 1].timestamp).toLocaleDateString('zh-CN')
+              : '从未'
+          }
+        })
+      
+      setUsers(userList)
+      
+      // 加载所有记录
+      const allRecords = {}
+      userList.forEach(u => {
+        allRecords[u.id] = JSON.parse(localStorage.getItem(`records_${u.id}`) || '[]')
       })
-    
-    setUsers(userList)
-    
-    // 加载所有记录
-    const allRecords = {}
-    userList.forEach(u => {
-      allRecords[u.id] = JSON.parse(localStorage.getItem(`records_${u.id}`) || '[]')
-    })
-    setRecords(allRecords)
+      setRecords(allRecords)
+    } catch (err) {
+      console.error('加载数据失败:', err)
+    }
   }
 
   // 导出 Excel 格式数据
@@ -104,39 +115,44 @@ function AdminPanel({ user, onLogout }) {
     link.click()
   }
 
-  const addUser = () => {
+  const addUser = async () => {
     if (!newUser.userId || !newUser.name || !newUser.studentId) {
       alert('请填写完整信息')
       return
     }
     
-    const users = JSON.parse(localStorage.getItem('dlut_users') || '{}')
-    
-    if (users[newUser.userId]) {
-      alert('该用户ID已存在')
-      return
+    try {
+      // 检查用户是否已存在
+      const exists = await db.userExists(newUser.userId)
+      if (exists) {
+        alert('该用户ID已存在')
+        return
+      }
+      
+      // 在 Supabase 创建用户
+      await db.createUser(newUser.userId, {
+        password: newUser.password,
+        group: newUser.group,
+        name: newUser.name,
+        studentId: newUser.studentId,
+        college: newUser.college,
+        major: newUser.major
+      })
+      
+      // 本地初始化记录
+      localStorage.setItem(`records_${newUser.userId}`, JSON.stringify([]))
+      
+      await loadAllData()
+      setShowAddUser(false)
+      setNewUser({ 
+        userId: '', name: '', studentId: '', college: '', major: '',
+        group: 'fragmented', password: '123456' 
+      })
+      alert('用户创建成功')
+    } catch (err) {
+      console.error('创建用户失败:', err)
+      alert('创建失败，请重试')
     }
-    
-    users[newUser.userId] = {
-      password: newUser.password,
-      group: newUser.group,
-      name: newUser.name,
-      studentId: newUser.studentId,
-      college: newUser.college,
-      major: newUser.major,
-      registerDate: new Date().toISOString()
-    }
-    
-    localStorage.setItem('dlut_users', JSON.stringify(users))
-    localStorage.setItem(`records_${newUser.userId}`, JSON.stringify([]))
-    
-    loadAllData()
-    setShowAddUser(false)
-    setNewUser({ 
-      userId: '', name: '', studentId: '', college: '', major: '',
-      group: 'fragmented', password: '123456' 
-    })
-    alert('用户创建成功')
   }
 
   const deleteUser = (userId) => {
